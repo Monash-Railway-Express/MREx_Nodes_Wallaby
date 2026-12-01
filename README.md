@@ -16,10 +16,9 @@ All analogue inputs are constantly being read into a buffer via core 0 on the 'I
 
 Core 1 polls the current 'mode of operation functionality' - see the following paragraph for specfic mode functions - all SDO communication only happens when a variable state UPDATES as to avoid flooding the CANbus network. 
 
-There are 3 'mode operation fucntionalities':
+### Mode operation fucntionality
 - Stopped Mode 
     - No read functionality from any input
-
 - Pre Operational
     - HandleDirection();
         - Sends the direction of the train
@@ -33,7 +32,6 @@ There are 3 'mode operation fucntionalities':
         - Clears the current location counter for location annoucment challenge
     - HandleEmcyClear();
         - Clears the DISPLAY emergency buffer - to observe new EMCY calls 
-
 - Operational 
     - HandleInputs();
         - Average the buffer and send the values of both REGEN and THROTTLE potentiometer inputs
@@ -72,6 +70,8 @@ The LCD screen displays the following information to the train driver including 
 | od_power | 7 | Power through the motors | 
 | od_recovered_energy | 7 | Energy recovered from regen braking | 
 
+The location annoucment challenge is handled as a POP-UP on the screen with od_location_counter
+
 TEMPERATURE - IN PROGRESS
 
 ## Node 4: Lights
@@ -79,6 +79,56 @@ TEMPERATURE - IN PROGRESS
 ## Node 5: Audio
 
 ## Node 6: Lineside Marker Detection
+This node reads a QS18VP6LP photoelectric sensor whose two complementary voltage-divided outputs are wired to SENSOR_A_PIN (positive detection, HIGH when object present) and SENSOR_B_PIN (inverse/negative output, must always equal logical-NOT of A). Both outputs are checked each poll cycle; if they are identical the circuit is considered faulty and a minor EMCY is sent once per fault onset.
+
+Marker detection is used in 2 challenges: Autostop and Lineside Announcement
+
+**ALL OF THIS WILL BE BETTER UPDATED LATER ONCE CODE IS ACTUALLY FIXED - I WILL GIVE MY BEST ATTEMPT TO EXPLAIN NOW!**
+
+### Marker Trigger Sequence
+NOTE: Marker detection is only allowed in OPERATIONAL mode. 
+
+When the lineside marker is observed by the photoelectric sensor ReadSensor() confirms a detection if the THRESHOLD is met. As lighting on the rails and the use of analogRead can't distinguish subtle changes, the marker itself influences this threshold value. 
+
+
+### Autostop Challenge 
+This node recieves od_challenge_mode from NODE 3. If this value is 3 - indicitive of the autostop challenge, the HandleAutostop() function is run. 
+
+HandleAutostop() includes:
+1. A check of a challenge latch 
+    - This makes sure we haven't already completed autostop and send another message to the motor 
+2. Within the polling loop of SENSOR_POLL_MS
+    - Read the sensor value 
+        - Whilst high iterate sensorConfirmCount
+    - If sensorConfirmCount is above AUTOSTOP_CONFIRM_COUNT
+        - Latch the challage - as we have 'completed' the challenge 
+        - update the variable od_autostop_detection = 1 
+        - send SDO with od_autostop_detection to NODE 1  
+
+Whilst not in od_challenge_mode == 3, the challenge latch is reconfigured to 0, ready again for another autostop attempt. 
+
+### Location Announcement Challenge
+The annoucement is implemented as a counter - od_location_counter - which is iterated on when the marker is detected with ReadSensor() regardless of CHALLENGE mode. 
+The ChangeLocation() function employs safegaurds to autostop and traction flags to ensure the announcement of these challenges are only when in the correct challenge mode. 
+
+| Point Positions per RULES |
+| --- |
+| 1 - Past station Box (Passing) |
+| // Have 2 traction markers here |
+| 2 - Autostop activation (Passing) |
+| 3 - Ready for Ride comfort (Stand still) |
+| 4 - Completing Ride comfort (Stand Still) |
+| 5 - Haven on return (Passing) |
+| 6 - Ready for traction (Stand Still) |
+| 7 - Completion traction (Passing) |
+| 8 - Before Head Shunt (Stand Still) |
+    
+There are 2 different types of announcements. Passing & Stopping. 
+HandleLocationAnnoucement() implements the SDO messaging to the display and the speaker. 
+
+Upon detection of a passing marker, send the SDO to NODE 3 & 5 to announce
+
+Upon detection of a stopping marker, check RPDO od_true_speed == 0 and send SDO to NODE 3 & 5 to announce - latch this with standstillFlag to not send multiple when stopped 
 
 ## Node 7: Battery Logger 
 
