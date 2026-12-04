@@ -17,7 +17,7 @@
  * @date_created 2/2026
  * @date_modified 4/12/2026
  *
- * @version 1.1.5
+ * @version 1.2.0
  *
  * @organisation MREX
  */
@@ -60,7 +60,7 @@ void setup() {
     pinMode(SENSOR_A_PIN, INPUT);
     pinMode(SENSOR_B_PIN, INPUT);
 
-    //Set up RPDO
+    //Set up RPDO (True Speed)
     ConfigureRPDO(0, PDO_TS_COB_ID, 255, 0);
     MapRPDO(0, PDO_TS_MAP, PDO_TS_COUNT);
 
@@ -68,10 +68,10 @@ void setup() {
     locAnnouncePrefs.begin("myPrefs", false);
     bool doesLocationValueExist = locAnnouncePrefs.isKey("Location");
 
-    if(!doesLocationValueExist){
-      locAnnouncePrefs.putUChar("Location", 0);
-    }else{
-      od_location_counter = locAnnouncePrefs.getUChar("Location");
+    if(!doesLocationValueExist) {
+        locAnnouncePrefs.putUChar("Location", 0);
+    } else {
+        od_location_counter = locAnnouncePrefs.getUChar("Location");
     }
 }
 
@@ -89,19 +89,18 @@ void loop() {
 // =============================================================================
 
 /**
- * @brief Stopped state — reset all autostop state. No CAN writes.
+ * @brief Stopped state 
  */
 void StoppedMode(void) {
-    //TODO - remove all this possibly
-    autostopLatched       = false;
-    od_autostop_detection = 0;
-    sensorConfirmCount    = 0;
+    Serial.println("Stopped Mode");
+    //Do nothing in stopped mode
 }
 
 /**
  * @brief Pre-operational state — monitor sensor circuit for faults only.
  */
 void PreOpMode() {
+    Serial.println("Pre-Op Mode");
     CheckSensorCircuit();
 }
 
@@ -109,24 +108,12 @@ void PreOpMode() {
  * @brief Operational state — full detection functionality.
  */
 void OperationalMode() {
-
+    Serial.println("Op Mode");
     CheckSensorCircuit();
-
+    HandleAutostop();
     HandleLocationAnnoucement();
-
-    // Release latch if Node 3 has written a new challenge mode that is not autostop. 
-    if (autostopLatched && (od_challenge_mode != CHALLENGE_AUTO_STOP)) {
-        Serial.println("[Autostop] INFO: Challenge mode changed — latch released.");
-        autostopLatched       = false;
-        od_autostop_detection = 0;
-        sensorConfirmCount    = 0;
-    }
-
-    // Only run autostop when in the correct mode
-    if (od_challenge_mode == CHALLENGE_AUTO_STOP) {
-        HandleAutostop();
-    }
 }
+
 
 // =============================================================================
 // Marker Detection Functions
@@ -195,17 +182,28 @@ void CheckSensorCircuit(void) {
  * @brief Requires AUTOSTOP_CONFIRM_COUNT consecutive HIGH readings on Sensor A (with valid circuit) before sending SDO to Node 3. 
  */
 void HandleAutostop() {
+
+    static bool autostopLatched = false;
+    static uint8_t sensorConfirmCount = 0;
+
     static uint32_t lastSensorMs = 0;
-    static uint32_t lastSDOWrite = 0;
     uint32_t nowMs = millis();
 
-    // Latch holds until Node 3 writes a new od_challenge_mode != 3.
-    // OperationalMode() detects that change and resets the latch.
+    // Check in correct od_challenge_mode 
+    if (od_challenge_mode != CHALLENGE_AUTO_STOP) {
+        //Reset all detection variables for new autostop dection poll
+        autostopLatched = false;
+        od_autostop_detection = 0;
+        sensorConfirmCount = 0;
+        return;
+    }
+
+    // Has autosstop been triggered before? Latch prevents the send of multiple SDO sends
     if (autostopLatched) {
         return;
     }
 
-    // Poll sensor at SENSOR_POLL_MS interval.
+    // Poll sensor at SENSOR_POLL_MS interval 
     if ((nowMs - lastSensorMs) < SENSOR_POLL_MS) {
         return;
     }
@@ -214,33 +212,25 @@ void HandleAutostop() {
     bool aHigh, bHigh;
     bool valid = ReadSensor(&aHigh, &bHigh);
 
+    // If Circuit fault — reset counter - EMCY sent in CheckSensorCircuit
     if (!valid) {
-        // Circuit fault — do not trigger. EMCY is handled by _CheckSensorCircuit.
         sensorConfirmCount = 0;
         return;
     }
 
+    // aHigh is the signal from sensor A when detected marker - is also !bHigh
     if (aHigh) {
         sensorConfirmCount++;
 
         if (sensorConfirmCount >= AUTOSTOP_CONFIRM_COUNT) {
-            autostopLatched       = true;
+            Serial.println("[Autostop] TRIGGERED — marker confirmed, detection sent to Node 1 - Motor");
+            autostopLatched = true;
             od_autostop_detection = 1;
-
-            // SDO write od_autostop_detection to Node 3 so it knows the
-            // marker was detected. Node 3 must register 0x1050:00 as a
-            // writable uint8_t OD entry to receive this.
-            if((nowMs-lastSDOWrite)>500){
-                ExecuteSDOWrite(NODE_ID, MOTOR_ID,
-                                OD_AUTOSTOP_DETECTION_INDEX, OD_AUTOSTOP_DETECTION_SUBINDEX,
-                                sizeof(od_autostop_detection), &od_autostop_detection);
-                lastSDOWrite = millis();
-                // _SendDetectionAlert();
-                // SendEMCY(1, NODE_ID, EMCY_AUTOSTOP_TRIGGERED);
-                Serial.println("[Autostop] TRIGGERED — marker confirmed, detection sent to Node 1 - Motor.");
-            }
+            ExecuteSDOWrite(NODE_ID, MOTOR_ID, OD_AUTOSTOP_DETECTION_INDEX, OD_AUTOSTOP_DETECTION_SUBINDEX, sizeof(od_autostop_detection), &od_autostop_detection);
         }
+
     } else {
+        //Not successive count - reset counter
         sensorConfirmCount = 0;
     }
 }
@@ -300,6 +290,7 @@ void SendStandStill() {
 }
 
 uint8_t ChangeLocation() {
+    static uint8_t sensorConfirmCount = 0;
     static uint32_t lastMs      = 0;
     static uint32_t lastValidLoc = 0; //the last time a valid location was detected
     static uint8_t prev_challenge_mode = 0;
@@ -351,7 +342,7 @@ uint8_t ChangeLocation() {
 
 
         if (sensorConfirmCount >= AUTOSTOP_CONFIRM_COUNT) {
-            if((nowMs - lastValidLoc) >= LOC_ANN_CD){
+            if((nowMs - lastValidLoc) >= LOC_ANN_COOLDOWN){
               if(od_location_counter < LOC_ANN_MAX_COUNT){
                 if(autostopArmed){
                   newLocation = LOC_ANN2_AUTOSTOP;
