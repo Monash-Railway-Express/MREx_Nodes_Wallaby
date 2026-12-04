@@ -15,9 +15,9 @@
  * @author Nhan Nguyen
  *
  * @date_created 2/2026
- * @date_modified 3/12/2026
+ * @date_modified 4/12/2026
  *
- * @version 1.1.4
+ * @version 1.1.5
  *
  * @organisation MREX
  */
@@ -33,37 +33,26 @@ void setup() {
     Serial.println("Serial Coms started at 115200 baud");
 
     // Initialise CAN MREx and start the FreeRTOS CAN task.
-    // NODE_ID must NOT be const — task takes &NODE_ID as pvParameters.
-    initCANMREX(TX_GPIO_NUM, RX_GPIO_NUM, NODE_ID);
+    InitCANMREx(TX_GPIO_NUM, RX_GPIO_NUM, NODE_ID);
 
     xTaskCreatePinnedToCore(
-        CAN_Task,
+        CanTask,
         "CAN Task",
-        4096,
+        6144,
         &NODE_ID,
         3,
         NULL,
         0
     );
 
-    // User code Setup Begin: -----------------------------------------------
-
     // --- Register OD entries ---
-    // od_challenge_mode: written by Node 3 (driver controls) via SDO on switch
-    // change. Registered as RW so the CAN library accepts incoming SDO writes.
-    registerODEntry(OD_CHALLENGE_MODE_INDEX, OD_CHALLENGE_MODE_SUBINDEX,
-                    2, sizeof(od_challenge_mode), &od_challenge_mode);
+    RegisterODEntry(OD_CHALLENGE_MODE_INDEX, OD_CHALLENGE_MODE_SUBINDEX, 2, sizeof(od_challenge_mode), &od_challenge_mode);
 
-    // od_autostop_detection: written by this node; readable by others via SDO.
-    registerODEntry(OD_AUTOSTOP_DETECTION_INDEX, OD_AUTOSTOP_DETECTION_SUBINDEX,
-                    2, sizeof(od_autostop_detection), &od_autostop_detection);
+    RegisterODEntry(OD_AUTOSTOP_DETECTION_INDEX, OD_AUTOSTOP_DETECTION_SUBINDEX, 2, sizeof(od_autostop_detection), &od_autostop_detection);
 
-    registerODEntry(OD_LOCATION_COUNTER_INDEX, OD_LOCATION_COUNTER_SUBINDEX, 2, sizeof(od_location_counter), &od_location_counter);
+    RegisterODEntry(OD_LOCATION_COUNTER_INDEX, OD_LOCATION_COUNTER_SUBINDEX, 2, sizeof(od_location_counter), &od_location_counter);
 
-    registerODEntry(OD_TRUE_SPEED_INDEX, OD_TRUE_SPEED_SUBINDEX, 2, sizeof(od_true_speed), &od_true_speed);
-    //map speed rpdo
-    configureRPDO(0, PDO_TS_COB_ID, 255, 0);
-    mapRPDO(0, PDO_TS_MAP, PDO_TS_COUNT);
+    RegisterODEntry(OD_TRUE_SPEED_INDEX, OD_TRUE_SPEED_SUBINDEX, 2, sizeof(od_true_speed), &od_true_speed);
 
     // --- Set pin modes ---
     // Sensor pins are analog inputs. analogRead does not require pinMode but
@@ -71,10 +60,11 @@ void setup() {
     pinMode(SENSOR_A_PIN, INPUT);
     pinMode(SENSOR_B_PIN, INPUT);
 
-    //TO DO - set up PDO
+    //Set up RPDO
+    ConfigureRPDO(0, PDO_TS_COB_ID, 255, 0);
+    MapRPDO(0, PDO_TS_MAP, PDO_TS_COUNT);
 
-
-    //initialise Preferences object
+    //Initialise Preferences object - To remember previous location after loco restart
     locAnnouncePrefs.begin("myPrefs", false);
     bool doesLocationValueExist = locAnnouncePrefs.isKey("Location");
 
@@ -83,12 +73,10 @@ void setup() {
     }else{
       od_location_counter = locAnnouncePrefs.getUChar("Location");
     }
-
-    // User code Setup end --------------------------------------------------
 }
 
 void loop() {
-    switch (nodeOperatingMode) {
+    switch (od_node_operating_mode) {
         case MODE_STOPPED:      StoppedMode();      break;
         case MODE_PREOP:        PreOpMode();        break;
         case MODE_OPERATIONAL:  OperationalMode();  break;
@@ -186,7 +174,7 @@ void CheckSensorCircuit(void) {
         // Send a minor EMCY once per fault onset — logs the warning on the CAN
         // bus without halting the system. Priority 1 = minor 
         if (!circuitFaultLatch) {
-            sendEMCY(1, NODE_ID, EMCY_SENSOR_CIRCUIT_FAULT);
+            SendEMCY(1, NODE_ID, EMCY_SENSOR_CIRCUIT_FAULT);
             circuitFaultLatch = true;
             Serial.println("[Autostop] WARN: Sensor circuit fault — A == B.");
         }
@@ -243,12 +231,12 @@ void HandleAutostop() {
             // marker was detected. Node 3 must register 0x1050:00 as a
             // writable uint8_t OD entry to receive this.
             if((nowMs-lastSDOWrite)>500){
-                executeSDOWrite(NODE_ID, MOTOR_ID,
+                ExecuteSDOWrite(NODE_ID, MOTOR_ID,
                                 OD_AUTOSTOP_DETECTION_INDEX, OD_AUTOSTOP_DETECTION_SUBINDEX,
                                 sizeof(od_autostop_detection), &od_autostop_detection);
                 lastSDOWrite = millis();
                 // _SendDetectionAlert();
-                // sendEMCY(1, NODE_ID, EMCY_AUTOSTOP_TRIGGERED);
+                // SendEMCY(1, NODE_ID, EMCY_AUTOSTOP_TRIGGERED);
                 Serial.println("[Autostop] TRIGGERED — marker confirmed, detection sent to Node 1 - Motor.");
             }
         }
@@ -271,8 +259,8 @@ void HandleLocationAnnoucement() {
     
     
     if(od_true_speed<=0 && standstillFlag){
-        executeSDOWrite(NODE_ID, AUDIO_ID,  OD_LOCATION_COUNTER_INDEX, OD_LOCATION_COUNTER_SUBINDEX, sizeof(od_location_counter), &od_location_counter);
-        executeSDOWrite(NODE_ID, DRIVER_ID, OD_LOCATION_COUNTER_INDEX, OD_LOCATION_COUNTER_SUBINDEX, sizeof(od_location_counter), &od_location_counter);
+        ExecuteSDOWrite(NODE_ID, AUDIO_ID,  OD_LOCATION_COUNTER_INDEX, OD_LOCATION_COUNTER_SUBINDEX, sizeof(od_location_counter), &od_location_counter);
+        ExecuteSDOWrite(NODE_ID, DRIVER_ID, OD_LOCATION_COUNTER_INDEX, OD_LOCATION_COUNTER_SUBINDEX, sizeof(od_location_counter), &od_location_counter);
         standstillFlag = LOW;
     }
 
@@ -298,8 +286,8 @@ void HandleLocationAnnoucement() {
 
 
 void SendPassing() {
-    executeSDOWrite(NODE_ID, AUDIO_ID,  OD_LOCATION_COUNTER_INDEX, OD_LOCATION_COUNTER_SUBINDEX, sizeof(od_location_counter), &od_location_counter);
-    executeSDOWrite(NODE_ID, DRIVER_ID, OD_LOCATION_COUNTER_INDEX, OD_LOCATION_COUNTER_SUBINDEX, sizeof(od_location_counter), &od_location_counter);
+    ExecuteSDOWrite(NODE_ID, AUDIO_ID,  OD_LOCATION_COUNTER_INDEX, OD_LOCATION_COUNTER_SUBINDEX, sizeof(od_location_counter), &od_location_counter);
+    ExecuteSDOWrite(NODE_ID, DRIVER_ID, OD_LOCATION_COUNTER_INDEX, OD_LOCATION_COUNTER_SUBINDEX, sizeof(od_location_counter), &od_location_counter);
 }
 
 /*

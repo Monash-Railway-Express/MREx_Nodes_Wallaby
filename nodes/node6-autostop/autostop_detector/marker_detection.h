@@ -4,6 +4,8 @@
 #define MARKER_DETECTION
 
 #include "../../../shared/MREx.h"
+
+// NODE_ID must NOT be const — task takes &NODE_ID as pvParameters.
 uint8_t NODE_ID = AUTOSTOP_ID;
 
 //Defining Preferences object to store current location for location announcement
