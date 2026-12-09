@@ -98,6 +98,21 @@ StoppedMode(){
 
 PreOpMode(){
 
+  if ((od_robot_state == ROBOT_WAITING) && od_robot_signal){
+    if (od_service_brake_dc != APPLIED){
+      sendEMCY(EMCY_PRIORITY_MINOR, NODE_ID, 0x606)
+    }
+    else{
+      od_robot_state = ROBOT_CALIBRATING;
+      robot.Callibrate();
+    }
+  }
+
+  if (robot.isCalibrated && (od_robot_state == ROBOT_CALIBRATING)){
+    od_robot_state = ROBOT_WAITING;
+    robot.Retract();
+  }
+
 }
 
 OperatingMode(){

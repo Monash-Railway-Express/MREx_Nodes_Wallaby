@@ -16,4 +16,6 @@
 #define ROBOT_CLEARING 2
 #define ROBOT_DANCING 3
 
+#define APPLIED 0
+
 #endif
