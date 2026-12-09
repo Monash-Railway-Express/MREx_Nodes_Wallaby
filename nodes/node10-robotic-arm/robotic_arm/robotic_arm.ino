@@ -29,28 +29,38 @@ void setup() {
   RegisterODEntry(OD_ROBOT_SINGAL_INDEX, OD_ROBOT_SINGAL_SUBINDEX, 0, sizeof(od_robot_signal), &od_robot_signal);
   RegisterODEntry(OD_ROBOT_STATE_INDEX, OD_ROBOT_STATE_SUBINDEX, 2, sizeof(od_robot_state), &od_robot_state);
 
+
+  RegisterODEntry(OD_ROBOT_X_INDX, OD_ROBOT_X_SUBINDEX, 2, sizeof(od_robot_x), &od_robot_x);
+  RegisterODEntry(OD_ROBOT_Y_INDX, OD_ROBOT_Y_SUBINDEX, 2, sizeof(od_robot_y), &od_robot_y);
+  RegisterODEntry(OD_ROBOT_Z_INDX, OD_ROBOT_Z_SUBINDEX, 2, sizeof(od_robot_z), &od_robot_z);
+
   ConfigureTPDO(0, PDO_ROBOT_XYZ_COB_ID, 255, 100, 100);
 
   PdoMapEntry tpdoEntries[] = {
     {0x1060, 0x00, 8},  // Example: index 0x2000, subindex 1, 16 bits
     {0x1060, 0x01, 8},
     {0x1060, 0x02, 8}     // Example: index 0x2001, subindex 0, 8 bits
-};
+  };
 
   MapTPDO(0, tpdoEntries, 3);
 
+  xTaskCreatePinnedToCore(
+    CAN_Task,
+    "CAN Task",
+    6144,
+    &NODE_ID,
+    3,
+    NULL,
+    0
+  )
 
-
-  
-
-
-
-
-
-
-}
+}  
 
 void loop() {
-  // put your main code here, to run repeatedly:
+
+
+
+
+
 
 }
