@@ -3,6 +3,12 @@
 
 #define ROBOT_ARM_ID 10
 
+#define TX_GPIO_NUM GPIO_NUM_8
+#define RX_GPIO_NUM GPIO_NUM_9
+
+
+#define ROBOT_ARM_PIN_R GPIO_NUM_10
+#define ROBOT_ARM_PIN_W GPIO_NUM_11
 
 
 #endif

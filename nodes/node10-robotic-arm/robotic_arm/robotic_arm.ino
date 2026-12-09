@@ -9,7 +9,20 @@ Robot robot;
 
 
 void setup() {
-  // put your setup code here, to run once:
+  
+  Serial.begin(115200);
+
+  delay(1000); // wait to help connection
+
+
+  Serial.println("Hello from Robotic Arm (Node 11)");
+
+
+  InitCANMREx(TX_GPIO_NUM, RX_GPIO_NUM, NODE_ID);
+
+
+  pinMode(ROBOT_ARM_PIN_R, INPUT);
+  pinMode(ROBOT_ARM_PIN_W, OUTPUT);
 
 }
 
