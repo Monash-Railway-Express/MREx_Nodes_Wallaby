@@ -3,7 +3,9 @@
 #include "../../../shared/MREx.h"
 #include <robot_arm_ip.h>
 
+uint8_t NODE_ID = ROBOT_ARM_ID;
 
+Robot robot;
 
 
 void setup() {
