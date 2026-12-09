@@ -116,6 +116,31 @@ PreOpMode(){
 }
 
 OperatingMode(){
+  od_robot_x = robot.GetX();
+  od_robot_y = robot.GetY();
+  od_robot_z = robot.GetZ();
+
+
+  if ((od_robot_state == ROBOT_WAITING) && od_robot_signal){
+    if (od_service_brake_dc != APPLIED){
+      sendEMCY(EMCY_PRIORITY_MINOR, NODE_ID, 0x606)
+    }
+    else{
+      od_robot_state = ROBOT_CLEARING;
+      robot.ClearObstacle();
+    }
+  }
+
+  if (robot.isObstacleCleared && (od_robot_state == ROBOT_CLEARING)){
+    od_robot_state = ROBOT_DANCING;
+    robot.Dance();
+  }
+
+  if (robot.FinishedDance && (od_robot_state == ROBOT_DANCING))}{
+    robot.ResetObstacleDetection();
+    robot.Retract();
+    od_robot_state == ROBOT_WAITING;
+  }
 
 
 }
