@@ -11,4 +11,9 @@
 #define ROBOT_ARM_PIN_W GPIO_NUM_11
 
 
+#define ROBOT_WAITING 0
+#define ROBOT_CALIBRATING 1
+#define ROBOT_CLEARING 2
+#define ROBOT_DANCING 3
+
 #endif

@@ -54,6 +54,11 @@ void setup() {
     0
   )
 
+
+  robot = robot_arm_ip.SetupRobot(ROBOT_ARM_PIN_R, ROBOT_ARM_PIN_W);
+
+  od_robot_state = ROBOT_WAITING;
+
 }  
 
 void loop() {
@@ -79,4 +84,23 @@ void loop() {
       StoppedMode(); // fail-safe
       break;
   }
+}
+
+
+StoppedMode(){
+  od_robot_state = ROBOT_WAITING;
+  if (!robot.isRetracted){
+    robot.Retract();
+  }
+}
+
+
+
+PreOpMode(){
+
+}
+
+OperatingMode(){
+
+
 }
