@@ -24,6 +24,17 @@ void setup() {
   pinMode(ROBOT_ARM_PIN_R, INPUT);
   pinMode(ROBOT_ARM_PIN_W, OUTPUT);
 
+
+  registerODEntry(OD_SERVICE_BRAKE_DC_INDEX, OD_SERVICE_BRAKE_DC_SUBINDEX, 0, sizeof(od_service_brake_dc), &od_service_brake_dc);
+  registerODEntry(OD_ROBOT_SINGAL_INDEX, OD_ROBOT_SINGAL_SUBINDEX, 0, sizeof(od_robot_signal), &od_robot_signal);
+  registerODEntry(OD_ROBOT_STATE_INDEX, OD_ROBOT_STATE_SUBINDEX, 2, sizeof(od_robot_state), &od_robot_state);
+
+  
+
+
+
+
+
 }
 
 void loop() {
