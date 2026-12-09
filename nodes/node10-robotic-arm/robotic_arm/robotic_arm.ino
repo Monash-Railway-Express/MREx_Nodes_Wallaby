@@ -57,10 +57,26 @@ void setup() {
 }  
 
 void loop() {
+  OperatingMode mode = static_cast<OperatingMode>(nodeOperatingMode); // Uses nodeOperatingMode to decode what operating mode we're in
+
+  switch (mode) {
+    case MODE_STOPPED:
+      StoppedMode();
+      break;
 
 
+    case MODE_PREOP:
+      PreOpMode();
+      break;
 
 
+    case MODE_OPERATIONAL:
+      OperationalMode();
+      break;
 
 
+    default:
+      StoppedMode(); // fail-safe
+      break;
+  }
 }
