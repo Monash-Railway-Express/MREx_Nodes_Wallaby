@@ -179,7 +179,12 @@ void CheckSensorCircuit(void) {
 
 
 /**
- * @brief Requires AUTOSTOP_CONFIRM_COUNT consecutive HIGH readings on Sensor A (with valid circuit) before sending SDO to Node 3. 
+ * @brief Handles autostop marker detection using sensor readings.
+ * 
+ * 2 Checks of challenge mode and autostopLatch 
+ * Requires SENSOR_POLL_MS poll between sensor detections
+ * Requires DETECTION_CONFIRM_COUNT consecutive HIGH readings on
+ * Sensor A (with a valid circuit) before sending an SDO to Node 1 (motor).
  */
 void HandleAutostop() {
 
@@ -203,7 +208,7 @@ void HandleAutostop() {
         return;
     }
 
-    // Poll sensor at SENSOR_POLL_MS interval 
+    // Poll sensor at SENSOR_POLL_MS interval - Makes sure there is 'sufficent' gap between ReadSensor readings
     if ((nowMs - lastSensorMs) < SENSOR_POLL_MS) {
         return;
     }
@@ -218,12 +223,12 @@ void HandleAutostop() {
         return;
     }
 
-    // aHigh is the signal from sensor A when detected marker - is also !bHigh
+    // aHigh == 1 is the signal from sensor A when detected marker - is also !bHigh 
     if (aHigh) {
         sensorConfirmCount++;
 
-        if (sensorConfirmCount >= AUTOSTOP_CONFIRM_COUNT) {
-            Serial.println("[Autostop] TRIGGERED — marker confirmed, detection sent to Node 1 - Motor");
+        if (sensorConfirmCount >= DETECTION_CONFIRM_COUNT) {
+            Serial.println("[Autostop] TRIGGERED — marker confirmed");
             autostopLatched = true;
             od_autostop_detection = 1;
             ExecuteSDOWrite(NODE_ID, MOTOR_ID, OD_AUTOSTOP_DETECTION_INDEX, OD_AUTOSTOP_DETECTION_SUBINDEX, sizeof(od_autostop_detection), &od_autostop_detection);
@@ -240,19 +245,18 @@ void HandleAutostop() {
 // =============================================================================
 
 /**
- * @brief Iterates the location of the train per the technical specifications
+ * @brief Handles train location updates and triggers the corresponding location announcements.
+ *
+ * Updates and saves the location counter when a new location is detected.
+ * Passing announcements are sent immediately, while standstill announcements
+ * are held until the train has stopped.
  */
 void HandleLocationAnnoucement() {
     //Check the location counter and update 
     uint8_t newLocation = ChangeLocation();
     
-    
-    
-    if(od_true_speed<=0 && standstillFlag){
-        ExecuteSDOWrite(NODE_ID, AUDIO_ID,  OD_LOCATION_COUNTER_INDEX, OD_LOCATION_COUNTER_SUBINDEX, sizeof(od_location_counter), &od_location_counter);
-        ExecuteSDOWrite(NODE_ID, DRIVER_ID, OD_LOCATION_COUNTER_INDEX, OD_LOCATION_COUNTER_SUBINDEX, sizeof(od_location_counter), &od_location_counter);
-        standstillFlag = LOW;
-    }
+    //Flag for when a standstill announcement is triggered - as the train is NOT stopped when location is updated and won't run function until true speed = 0
+    static bool standstillFlag = false; 
 
     if(newLocation != od_location_counter){
         od_location_counter = newLocation;
@@ -260,32 +264,40 @@ void HandleLocationAnnoucement() {
         Serial.println(od_location_counter);
         locAnnouncePrefs.putUChar("Location", od_location_counter);
         switch (od_location_counter) {
-            case LOC_ANN1_START: SendPassing()   ; break; //Point 1
-            //Have traction markers here in circuit
-            case LOC_ANN2_AUTOSTOP: SendPassing()   ; break; //Point 2
-            case LOC_ANN3_COMFORT: SendStandStill(); break; //Point 3
-            case LOC_ANN4_COMFORT_END: SendStandStill(); break; //Point 4
-            case LOC_ANN5_HAVEN: SendPassing()   ; break; //Point 5
-            case LOC_ANN6_TCN: SendStandStill(); break; //Point 6
-            case LOC_ANN7_TCN_END: SendPassing()   ; break;
-            case LOC_ANN8_END: SendStandStill(); break;
+            case LOC_ANN1_START: SendPassing(); break; //Point 1
+            case LOC_ANN2_AUTOSTOP: SendPassing(); break; //Point 2
+            case LOC_ANN3_COMFORT: standstillFlag = true;; break; //Point 3
+            case LOC_ANN4_COMFORT_END: standstillFlag = true;; break; //Point 4
+            case LOC_ANN5_HAVEN: SendPassing(); break; //Point 5
+            case LOC_ANN6_TCN: standstillFlag = true;; break; //Point 6
+            case LOC_ANN7_TCN_END: SendPassing(); break; //Point 7
+            case LOC_ANN8_END: standstillFlag = true;; break; //Point 8
             default: break;  // fail-safe
         }   
     }
+    //Check if can SendStandStill when flag is updated
+    SendStandStill(standstillFlag);
 }
 
-
+/**
+ * @brief List of SDO messages to send for PASSING location 
+ */
 void SendPassing() {
+    serial.print("[Location] Sending Passing Message to Nodes")
     ExecuteSDOWrite(NODE_ID, AUDIO_ID,  OD_LOCATION_COUNTER_INDEX, OD_LOCATION_COUNTER_SUBINDEX, sizeof(od_location_counter), &od_location_counter);
     ExecuteSDOWrite(NODE_ID, DRIVER_ID, OD_LOCATION_COUNTER_INDEX, OD_LOCATION_COUNTER_SUBINDEX, sizeof(od_location_counter), &od_location_counter);
 }
 
-/*
-@brief function to call a standstill announcement to be sent. Sets a flag when called, and only sends location announcement when loco stops
-*/
-void SendStandStill() {
-    if(!standstillFlag){
-      standstillFlag = HIGH;
+/**
+ * @brief List of SDO messages to send for STOPPING location 
+ * 
+ * Checks true speed and standStillFlag when location has been met
+ */
+void SendStandStill(bool &standstillFlag) {
+    if(od_true_speed<=0 && standstillFlag){
+        ExecuteSDOWrite(NODE_ID, AUDIO_ID,  OD_LOCATION_COUNTER_INDEX, OD_LOCATION_COUNTER_SUBINDEX, sizeof(od_location_counter), &od_location_counter);
+        ExecuteSDOWrite(NODE_ID, DRIVER_ID, OD_LOCATION_COUNTER_INDEX, OD_LOCATION_COUNTER_SUBINDEX, sizeof(od_location_counter), &od_location_counter);
+        standstillFlag = false;
     }
 }
 
@@ -331,17 +343,27 @@ uint8_t ChangeLocation() {
     bool valid = ReadSensor(&aHigh, &bHigh);
 
     if (!valid) {
-        // Circuit fault — do not trigger. EMCY is handled by _CheckSensorCircuit.
+        // Circuit fault — do not trigger. EMCY is handled by CheckSensorCircuit.
         sensorConfirmCount = 0;
         return od_location_counter;
-
     }
+
+    // // aHigh is the signal from sensor A when detected marker - is also !bHigh
+    // if (aHigh) {
+    //     sensorConfirmCount++;
+
+    //     if (sensorConfirmCount >= DETECTION_CONFIRM_COUNT) {
+    //         Serial.println("[Location Annoucement] TRIGGERED — marker confirmed");
+    //         autostopLatched = true;
+    //         od_autostop_detection = 1;
+    //         ExecuteSDOWrite(NODE_ID, MOTOR_ID, OD_AUTOSTOP_DETECTION_INDEX, OD_AUTOSTOP_DETECTION_SUBINDEX, sizeof(od_autostop_detection), &od_autostop_detection);
+    //     }
 
     if (aHigh) {
         sensorConfirmCount++;
 
 
-        if (sensorConfirmCount >= AUTOSTOP_CONFIRM_COUNT) {
+        if (sensorConfirmCount >= DETECTION_CONFIRM_COUNT) {
             if((nowMs - lastValidLoc) >= LOC_ANN_COOLDOWN){
               if(od_location_counter < LOC_ANN_MAX_COUNT){
                 if(autostopArmed){
@@ -357,7 +379,7 @@ uint8_t ChangeLocation() {
               }
               
               lastValidLoc = nowMs;
-              Serial.println("Sensor TRIGGERED — marker confirmed, location updated" );
+              Serial.println("[Location Annoucement] TRIGGERED — marker confirmed, location updated");
             }
            
 

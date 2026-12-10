@@ -31,7 +31,7 @@ void CheckSensorCircuit();
 void HandleAutostop();
 uint8_t ChangeLocation();
 void SendPassing();
-void SendStandStill();
+void SendStandStill(bool &standstillFlag);
 void HandleLocationAnnoucement();
 
 // --- EMCY error codes (Node 6 range: 0x0006xxxx) ---
@@ -43,7 +43,7 @@ const uint32_t SENSOR_POLL_MS = 20;   // Sensor read interval
 
 // --- Threshold constants ---
 const uint16_t SENSOR_DETECT_THRESHOLD_ADC = 200; // 200 / 4095 * 3.3V ~ 0.16V — safely above noise,
-static const uint8_t AUTOSTOP_CONFIRM_COUNT = 2; //need several successive detections 
+static const uint8_t DETECTION_CONFIRM_COUNT = 2; //need several successive detections 
 
 // --- Location Annoucement Definitions ---
 #define LOC_ANN1_START 1
@@ -58,8 +58,5 @@ static const uint8_t AUTOSTOP_CONFIRM_COUNT = 2; //need several successive detec
 #define LOC_ANN_MAX_COUNT 10 
 
 #define LOC_ANN_COOLDOWN 1000 //cooldown between location annoucement changes 5s
-
-bool overrideIncrement = LOW; //this is set when a challenge mode (eg. Autostop, Energy Recovery, Traction) is selected, to override the normal incrementing
-bool standstillFlag = LOW; //flag for when a standstill announcement is triggered (eg. ride comfort start)
 
 #endif // MARKER_DETECTION
