@@ -90,8 +90,6 @@ This node reads a QS18VP6LP photoelectric sensor whose two complementary voltage
 
 Marker detection is used in 2 challenges: Autostop and Lineside Announcement
 
-**ALL OF THIS WILL BE BETTER UPDATED LATER ONCE CODE IS ACTUALLY FIXED - I WILL GIVE MY BEST ATTEMPT TO EXPLAIN NOW!**
-
 ### Marker Trigger Sequence
 
 NOTE: Marker detection is only allowed in OPERATIONAL mode.
@@ -100,18 +98,18 @@ When the lineside marker is observed by the photoelectric sensor ReadSensor() co
 
 ### Autostop Challenge
 
-This node recieves od_challenge_mode from NODE 3. If this value is 3 - indicitive of the autostop challenge, the HandleAutostop() function is run.
+This node recieves od_challenge_mode from NODE 3. If this value is **NOT** 3 - indicitive of the autostop challenge, the HandleAutostop() function is **EXITED**.
 
 HandleAutostop() includes:
-
 1. A check of a challenge latch
-   - This makes sure we haven't already completed autostop and send another message to the motor
-2. Within the polling loop of SENSOR_POLL_MS
-   - Read the sensor value
-     - Whilst high iterate sensorConfirmCount
-   - If sensorConfirmCount is above AUTOSTOP_CONFIRM_COUNT
+  - This makes sure we haven't already completed autostop and send another message to the motor
+2. A check of SENSOR_POLL_MS 
+  - To make sure there is 'sufficent' gap between ReadSensor readings
+3. Actually reading the sensor with ReadSensor
+  - When sensor returns HIGH iterate sensorConfirmCount
+  - If sensorConfirmCount is above DETECTION_CONFIRM_COUNT
      - Latch the challage - as we have 'completed' the challenge
-     - update the variable od_autostop_detection = 1
+     - update the variable od_autostop_detection
      - send SDO with od_autostop_detection to NODE 1
 
 Whilst not in od_challenge_mode == 3, the challenge latch is reconfigured to 0, ready again for another autostop attempt.
@@ -119,7 +117,7 @@ Whilst not in od_challenge_mode == 3, the challenge latch is reconfigured to 0, 
 ### Location Announcement Challenge
 
 The annoucement is implemented as a counter - od_location_counter - which is iterated on when the marker is detected with ReadSensor() regardless of CHALLENGE mode.
-The ChangeLocation() function employs safegaurds to autostop and traction flags to ensure the announcement of these challenges are only when in the correct challenge mode.
+The ChangeLocation() function employs helper function ChallengeCheck() - this safegaurds to autostop and traction flags to ensure the announcement of these challenges are only when in the correct challenge mode.
 
 | Point Positions per RULES                 |
 | ----------------------------------------- |
@@ -134,11 +132,27 @@ The ChangeLocation() function employs safegaurds to autostop and traction flags 
 | 8 - Before Head Shunt (Stand Still)       |
 
 There are 2 different types of announcements. Passing & Stopping.
-HandleLocationAnnoucement() implements the SDO messaging to the display and the speaker.
+HandleLocationAnnoucement() implements the decision of what location to send as SDO.
 
-Upon detection of a passing marker, send the SDO to NODE 3 & 5 to announce
+Upon detection of a passing marker: 
+- Send the SDO to NODE 3 & 5 to announce with function SendPassing().
 
-Upon detection of a stopping marker, check RPDO od_true_speed == 0 and send SDO to NODE 3 & 5 to announce - latch this with standstillFlag to not send multiple when stopped
+Upon detection of a stopping marker:
+- HandleLocationAnnouncement() sets standStillFlag and always calls SendStandStill().
+- SendStandStill() checks RPDO od_true_speed == 0 and sends SDO to NODE 3 & 5 to announce
+- SendStandStill() also latchs standstillFlag to not send multiple SDO when stopped
+
+The change in location counter via ReadSensor is though function ChangeLocation() which contains:
+1. A challenge check with helper ChallengeCheck()
+  - Sets flags for autostop and traction challenge modes 
+2. A check of SENSOR_POLL_MS 
+  - To make sure there is 'sufficent' gap between ReadSensor readings
+3. Actually reading the sensor with ReadSensor
+- When sensor returns HIGH iterate sensorConfirmCount
+  - If sensorConfirmCount is above DETECTION_CONFIRM_COUNT and a LOC_ANN_COOLDOWN 
+     - RETURN the variable the location counter based on challenge flags checks otherwise (+1)
+
+The LOC_ANN_COOLDOWN is implemented to prevent **multiple** location updates on a **single** marker
 
 ## Node 7: Battery Logger
 
