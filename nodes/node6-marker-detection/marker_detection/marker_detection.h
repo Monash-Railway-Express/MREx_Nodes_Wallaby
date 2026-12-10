@@ -33,6 +33,7 @@ uint8_t ChangeLocation();
 void SendPassing();
 void SendStandStill(bool &standstillFlag);
 void HandleLocationAnnoucement();
+void ChallengeCheck(bool &autostopArmed, bool &tractionArmed);
 
 // --- EMCY error codes (Node 6 range: 0x0006xxxx) ---
 // Priority 0 = major (halts system), priority 1 = minor (logged warning, no halt).
@@ -43,7 +44,7 @@ const uint32_t SENSOR_POLL_MS = 20;   // Sensor read interval
 
 // --- Threshold constants ---
 const uint16_t SENSOR_DETECT_THRESHOLD_ADC = 200; // 200 / 4095 * 3.3V ~ 0.16V — safely above noise,
-static const uint8_t DETECTION_CONFIRM_COUNT = 2; //need several successive detections 
+const uint8_t DETECTION_CONFIRM_COUNT = 2; //need several successive detections 
 
 // --- Location Annoucement Definitions ---
 #define LOC_ANN1_START 1
@@ -55,8 +56,7 @@ static const uint8_t DETECTION_CONFIRM_COUNT = 2; //need several successive dete
 #define LOC_ANN7_TCN_END 9
 #define LOC_ANN8_END 10
 
+#define LOC_ANN_COOLDOWN 1000 //cooldown between location annoucement changes
 #define LOC_ANN_MAX_COUNT 10 
-
-#define LOC_ANN_COOLDOWN 1000 //cooldown between location annoucement changes 5s
 
 #endif // MARKER_DETECTION

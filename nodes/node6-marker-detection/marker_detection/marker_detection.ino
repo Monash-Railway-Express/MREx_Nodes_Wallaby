@@ -15,9 +15,9 @@
  * @author Nhan Nguyen
  *
  * @date_created 2/2026
- * @date_modified 4/12/2026
+ * @date_modified 10/12/2026
  *
- * @version 1.2.0
+ * @version 1.3.1
  *
  * @organisation MREX
  */
@@ -26,6 +26,8 @@
 #include <CAN_MREx.h>
 #include <Preferences.h>
 #include <marker_detection.h>
+
+//TODO remove cooldown by changing confirm count for changelocation function?
 
 void setup() {
     Serial.begin(SERIAL_BAUD_RATE);
@@ -145,13 +147,12 @@ void CheckSensorCircuit(void) {
     //Initally assume not faultly
     static bool circuitFaultLatch  = false;
 
-    static uint32_t lastMs = 0;
+    static uint32_t lastSensorMs = 0;
     uint32_t nowMs = millis();
 
-    if ((nowMs - lastMs) < SENSOR_POLL_MS) {
-        return;
-    }
-    lastMs = nowMs;
+    //Makes sure there is 'sufficent' gap between ReadSensor readings
+    if ((nowMs - lastSensorMs) < SENSOR_POLL_MS) return;
+    lastSensorMs = nowMs;
 
     bool aHigh, bHigh;
     bool valid = ReadSensor(&aHigh, &bHigh);
@@ -187,12 +188,8 @@ void CheckSensorCircuit(void) {
  * Sensor A (with a valid circuit) before sending an SDO to Node 1 (motor).
  */
 void HandleAutostop() {
-
     static bool autostopLatched = false;
     static uint8_t sensorConfirmCount = 0;
-
-    static uint32_t lastSensorMs = 0;
-    uint32_t nowMs = millis();
 
     // Check in correct od_challenge_mode 
     if (od_challenge_mode != CHALLENGE_AUTO_STOP) {
@@ -204,14 +201,12 @@ void HandleAutostop() {
     }
 
     // Has autosstop been triggered before? Latch prevents the send of multiple SDO sends
-    if (autostopLatched) {
-        return;
-    }
+    if (autostopLatched) return;
 
+    static uint32_t lastSensorMs = 0;
+    uint32_t nowMs = millis();
     // Poll sensor at SENSOR_POLL_MS interval - Makes sure there is 'sufficent' gap between ReadSensor readings
-    if ((nowMs - lastSensorMs) < SENSOR_POLL_MS) {
-        return;
-    }
+    if ((nowMs - lastSensorMs) < SENSOR_POLL_MS) return;
     lastSensorMs = nowMs;
 
     bool aHigh, bHigh;
@@ -223,7 +218,7 @@ void HandleAutostop() {
         return;
     }
 
-    // aHigh == 1 is the signal from sensor A when detected marker - is also !bHigh 
+    //Marker Detection when aHigh == 1
     if (aHigh) {
         sensorConfirmCount++;
 
@@ -253,6 +248,7 @@ void HandleAutostop() {
  */
 void HandleLocationAnnoucement() {
     //Check the location counter and update 
+
     uint8_t newLocation = ChangeLocation();
     
     //Flag for when a standstill announcement is triggered - as the train is NOT stopped when location is updated and won't run function until true speed = 0
@@ -283,7 +279,7 @@ void HandleLocationAnnoucement() {
  * @brief List of SDO messages to send for PASSING location 
  */
 void SendPassing() {
-    serial.print("[Location] Sending Passing Message to Nodes")
+    Serial.println("[Location] Sending PASSING Message to Nodes");
     ExecuteSDOWrite(NODE_ID, AUDIO_ID,  OD_LOCATION_COUNTER_INDEX, OD_LOCATION_COUNTER_SUBINDEX, sizeof(od_location_counter), &od_location_counter);
     ExecuteSDOWrite(NODE_ID, DRIVER_ID, OD_LOCATION_COUNTER_INDEX, OD_LOCATION_COUNTER_SUBINDEX, sizeof(od_location_counter), &od_location_counter);
 }
@@ -295,99 +291,105 @@ void SendPassing() {
  */
 void SendStandStill(bool &standstillFlag) {
     if(od_true_speed<=0 && standstillFlag){
+        Serial.println("[Location] Sending STOPPING Message to Nodes");
         ExecuteSDOWrite(NODE_ID, AUDIO_ID,  OD_LOCATION_COUNTER_INDEX, OD_LOCATION_COUNTER_SUBINDEX, sizeof(od_location_counter), &od_location_counter);
         ExecuteSDOWrite(NODE_ID, DRIVER_ID, OD_LOCATION_COUNTER_INDEX, OD_LOCATION_COUNTER_SUBINDEX, sizeof(od_location_counter), &od_location_counter);
         standstillFlag = false;
     }
 }
 
+/**
+ * @brief Updates the train's location counter based on sensor marker detection.
+ *
+ * Polls Sensor A at the configured interval and requires consecutive HIGH
+ * readings with a valid sensor circuit before confirming a marker.
+ *
+ * Applies a cooldown between accepted marker detections and prevents the
+ * same marker from triggering multiple location updates without first
+ * detecting a LOW sensor reading.
+ *
+ * @return The updated location counter, or the existing counter if no valid marker detection has occurred.
+ */
 uint8_t ChangeLocation() {
     static uint8_t sensorConfirmCount = 0;
-    static uint32_t lastMs      = 0;
-    static uint32_t lastValidLoc = 0; //the last time a valid location was detected
-    static uint8_t prev_challenge_mode = 0;
-
+    uint32_t nowMs = millis();
+    
+    //Challenge check
     static bool autostopArmed;
     static bool tractionArmed;
+    ChallengeCheck(autostopArmed, tractionArmed); //Set flag for autostop and traction announcement start.
 
-    //change detection
-    //set flag for autostop and traction announcement start.
-    if(prev_challenge_mode != od_challenge_mode){
-      prev_challenge_mode = od_challenge_mode;
-      switch(od_challenge_mode){
-        Serial.print("CHALLENGE VALUE:");
-        Serial.println(od_challenge_mode);
-        case CHALLENGE_AUTO_STOP:
-        autostopArmed = HIGH;
-        tractionArmed = LOW;
-        break;
-        
-        case CHALLENGE_TRACTION:
-        autostopArmed = LOW;
-        tractionArmed = HIGH;
-        break;
+    //Sensor Polling Check 
+    static uint32_t lastSensorMs = 0;
+    if ((nowMs - lastSensorMs) < SENSOR_POLL_MS) return od_location_counter; //Makes sure there is 'sufficent' gap between ReadSensor readings
+    lastSensorMs = nowMs;
 
-        default:
-        autostopArmed = LOW;
-        tractionArmed = LOW;
-        break;
-      }
-    }
-    
-    uint32_t nowMs = millis();
-    uint8_t newLocation = od_location_counter;
-    if ((nowMs - lastMs) < SENSOR_POLL_MS) return od_location_counter;
-    lastMs = nowMs;
-
+    //Read Sensor
     bool aHigh, bHigh;
     bool valid = ReadSensor(&aHigh, &bHigh);
 
+    // Circuit fault check - EMCY is handled by CheckSensorCircuit.
     if (!valid) {
-        // Circuit fault — do not trigger. EMCY is handled by CheckSensorCircuit.
         sensorConfirmCount = 0;
         return od_location_counter;
     }
-
-    // // aHigh is the signal from sensor A when detected marker - is also !bHigh
-    // if (aHigh) {
-    //     sensorConfirmCount++;
-
-    //     if (sensorConfirmCount >= DETECTION_CONFIRM_COUNT) {
-    //         Serial.println("[Location Annoucement] TRIGGERED — marker confirmed");
-    //         autostopLatched = true;
-    //         od_autostop_detection = 1;
-    //         ExecuteSDOWrite(NODE_ID, MOTOR_ID, OD_AUTOSTOP_DETECTION_INDEX, OD_AUTOSTOP_DETECTION_SUBINDEX, sizeof(od_autostop_detection), &od_autostop_detection);
-    //     }
-
+    
+    //Marker Detection when aHigh == HIGH
     if (aHigh) {
         sensorConfirmCount++;
 
+        //Prevents multiple location updates on single marker
+        static uint32_t lastValidLoc = 0;
 
-        if (sensorConfirmCount >= DETECTION_CONFIRM_COUNT) {
-            if((nowMs - lastValidLoc) >= LOC_ANN_COOLDOWN){
-              if(od_location_counter < LOC_ANN_MAX_COUNT){
-                if(autostopArmed){
-                  newLocation = LOC_ANN2_AUTOSTOP;
-                }else if(tractionArmed){
-                  newLocation = LOC_ANN6_TCN;
-                }else{
-                  newLocation = od_location_counter + 1;
-                }
-                
-              }else{
-                newLocation = 0;
-              }
-              
-              lastValidLoc = nowMs;
-              Serial.println("[Location Annoucement] TRIGGERED — marker confirmed, location updated");
+        //Above threshold and cooldown check
+        if (sensorConfirmCount >= DETECTION_CONFIRM_COUNT && (nowMs - lastValidLoc) >= LOC_ANN_COOLDOWN) {
+            Serial.println("[Location Annoucement] TRIGGERED — marker confirmed, location updated");
+            lastValidLoc = nowMs;
+            sensorConfirmCount = 0;
+
+            //Location Number Updates
+            if(autostopArmed){
+                return LOC_ANN2_AUTOSTOP;
+            } else if(tractionArmed){
+                return LOC_ANN6_TCN;
+            } else {
+                return (od_location_counter < LOC_ANN_MAX_COUNT)? od_location_counter + 1 : 0;
             }
-           
-
-        
-        }
-    }else {
+        }     
+    } else {
+        //Not successive count - reset counter
         sensorConfirmCount = 0;
     }
+    //Fail-safe - when sensor and dection confirm counts not met
+    return od_location_counter;
+}
 
-    return newLocation;
+/**
+ * @brief Upon Change in Challenge Mode - Set Challenge Flags
+ * 
+ * This includes Traction and Autostop 
+ */
+void ChallengeCheck(bool &autostopArmed, bool &tractionArmed){
+    static uint8_t prev_challenge_mode = 0;
+    if(prev_challenge_mode != od_challenge_mode){
+        prev_challenge_mode = od_challenge_mode;
+        Serial.print("CHALLENGE VALUE: ");
+        Serial.println(od_challenge_mode);
+        switch(od_challenge_mode){
+            case CHALLENGE_AUTO_STOP:
+                autostopArmed = HIGH;
+                tractionArmed = LOW;
+                break;
+            
+            case CHALLENGE_TRACTION:
+                autostopArmed = LOW;
+                tractionArmed = HIGH;
+                break;
+
+            default:
+                autostopArmed = LOW;
+                tractionArmed = LOW;
+                break;
+        }
+    }
 }
