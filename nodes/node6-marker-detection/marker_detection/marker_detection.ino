@@ -14,10 +14,10 @@
  * @author Aung Hpone Thant
  * @author Nhan Nguyen
  *
- * @date_created 2/2026
+ * @date_created DD/02/2026
  * @date_modified 10/12/2026
  *
- * @version 1.3.1
+ * @version 1.3.2
  *
  * @organisation MREX
  */
@@ -27,7 +27,9 @@
 #include <Preferences.h>
 #include <marker_detection.h>
 
-//TODO remove cooldown by changing confirm count for changelocation function?
+// TODO(Audrey): remove cooldown by changing confirm count for changelocation function
+// TODO(Audrey): Magic number 1 used when setting od_autostop_detection
+
 
 void setup() {
     Serial.begin(SERIAL_BAUD_RATE);
@@ -143,7 +145,7 @@ bool ReadSensor(bool *aHigh, bool *bHigh) {
 /**
  * @brief Non-blocking sensor circuit health check. Sends minor EMCY on fault onset.
  */
-void CheckSensorCircuit(void) {
+void CheckSensorCircuit() {
     //Initally assume not faultly
     static bool circuitFaultLatch  = false;
 
@@ -236,7 +238,7 @@ void HandleAutostop() {
 }
 
 // =============================================================================
-// Location Annoucement Functions
+// Location Announcement Functions
 // =============================================================================
 
 /**
@@ -246,12 +248,12 @@ void HandleAutostop() {
  * Passing announcements are sent immediately, while standstill announcements
  * are held until the train has stopped.
  */
-void HandleLocationAnnoucement() {
+void HandleLocationAnnouncement() {
     //Check the location counter and update 
 
     uint8_t newLocation = ChangeLocation();
     
-    //Flag for when a standstill announcement is triggered - as the train is NOT stopped when location is updated and won't run function until true speed = 0
+    //Flag for when a standstill announcement is triggered
     static bool standstillFlag = false; 
 
     if(newLocation != od_location_counter){
@@ -287,6 +289,7 @@ void SendPassing() {
 /**
  * @brief List of SDO messages to send for STOPPING location 
  * 
+ * @param[out] standstillFlag Flag for when a standstill announcement is triggered when location updates
  * Checks true speed and standStillFlag when location has been met
  */
 void SendStandStill(bool &standstillFlag) {
@@ -367,12 +370,13 @@ uint8_t ChangeLocation() {
 /**
  * @brief Upon Change in Challenge Mode - Set Challenge Flags
  * 
- * This includes Traction and Autostop 
+ * @param[out] autostopArmed setting autostop flag 
+ * @param[out] tractionArmed setting traction flag
  */
 void ChallengeCheck(bool &autostopArmed, bool &tractionArmed){
-    static uint8_t prev_challenge_mode = 0;
-    if(prev_challenge_mode != od_challenge_mode){
-        prev_challenge_mode = od_challenge_mode;
+    static uint8_t challengeModePrev = 0;
+    if(challengeModePrev != od_challenge_mode){
+        challengeModePrev = od_challenge_mode;
         Serial.print("CHALLENGE VALUE: ");
         Serial.println(od_challenge_mode);
         switch(od_challenge_mode){

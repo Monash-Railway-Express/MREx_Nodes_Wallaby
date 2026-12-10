@@ -1,7 +1,7 @@
 #include <stdint.h>
 
-#ifndef MARKER_DETECTION
-#define MARKER_DETECTION
+#ifndef MARKER_DETECTION_H
+#define MARKER_DETECTION_H
 
 #include "../../../shared/MREx.h"
 
@@ -32,7 +32,7 @@ void HandleAutostop();
 uint8_t ChangeLocation();
 void SendPassing();
 void SendStandStill(bool &standstillFlag);
-void HandleLocationAnnoucement();
+void HandleLocationAnnouncement();
 void ChallengeCheck(bool &autostopArmed, bool &tractionArmed);
 
 // --- EMCY error codes (Node 6 range: 0x0006xxxx) ---
@@ -59,4 +59,4 @@ const uint8_t DETECTION_CONFIRM_COUNT = 2; //need several successive detections
 #define LOC_ANN_COOLDOWN 1000 //cooldown between location annoucement changes
 #define LOC_ANN_MAX_COUNT 10 
 
-#endif // MARKER_DETECTION
+#endif // MARKER_DETECTION_H
