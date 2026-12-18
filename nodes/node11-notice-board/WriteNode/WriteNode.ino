@@ -21,6 +21,7 @@
 uint8_t od_location_counter;
 
 void HandleDisplay();
+void HandleLocation():
 
 void setup() {
   // put your setup code here, to run once:
@@ -63,5 +64,18 @@ void HandleDisplay() {
       break;
     default:
       break;
+  }
+}
+
+void HandleLocation(){
+  static uint8_t prevCounter = 0; //state variable used for tracking changes to the autostop counter
+
+
+  //play sound every time location counter updates
+  if(prevCounter != od_location_counter){
+    prevCounter = od_location_counter;
+    myDFPlayer.play(locationAnnounceSoundMap[od_location_counter]);  //retrieves the appropriate track number from the map. 
+    Serial.print("Played location");
+    Serial.println(od_location_counter);
   }
 }
