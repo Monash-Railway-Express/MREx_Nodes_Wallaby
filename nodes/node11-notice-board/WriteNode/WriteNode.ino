@@ -1,17 +1,60 @@
+/**
+ * @file WriteNode.ino
+ * @brief Display Controller File
+ *
+ * @details
+ * Display controller to communicate between the ESP32 and the LED matrix
+ *
+ * @author Aung Hpone Thant
+ * @author Nhan Nguyen
+ * @author Jonathan Clark
+ *
+ * @date 18/12/2026
+ *
+ * @version 1.0.0
+ *
+ * @organisation MREX
+ */
+
 #include "notice_board.h"
+
+uint8_t od_location_counter;
+
+void HandleDisplay();
 
 void setup() {
   // put your setup code here, to run once:
   Serial.begin(115200);
 
-  matrix.begin();
-  matrix.setTextWrap(false);
-  matrix.setBrightness(10);
-  matrix.setTextColor(colour);
-
+  // Sets up all values for the LED matrix
+  DisplayInit();
 }
 
 void loop() {
   // put your main code here, to run repeatedly:
-  DisplayMessage(1);
+  HandleDisplay();
+}
+
+void HandleDisplay() {
+  switch (od_location_counter) {
+    case LOC_ANN1_START:
+      DisplayMessage(1);
+    case LOC_ANN2_AUTOSTOP:
+      DisplayMessage(2);
+    case LOC_ANN3_COMFORT:
+      DisplayMessage(3);
+    case LOC_ANN4_COMFORT_END:
+      DisplayMessage(4);
+    case LOC_ANN5_HAVEN:
+      DisplayMessage(5);
+    case LOC_ANN6_TCN:
+      DisplayMessage(6);
+    case LOC_ANN7_TCN_END:
+      DisplayMessage(7);
+    case LOC_ANN8_END:
+      DisplayMessage(8);
+    default:
+      break;
+  }
+
 }

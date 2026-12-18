@@ -1,11 +1,5 @@
 #include "notice_board.h"
 
-// Variable intialisation 
-float delayCalc = 0;
-int x = matrix.width();
-int currentMessageCount = 0;
-String currentMessage;
-int currentMessageLength;
 
 using namespace std;
 
@@ -24,8 +18,22 @@ Adafruit_NeoMatrix matrix = Adafruit_NeoMatrix(matrixWidth, matrixHeight, matrix
   NEO_MATRIX_COLUMNS + NEO_MATRIX_ZIGZAG,
   NEO_GRB            + NEO_KHZ800);
 
+// Variable intialisation 
+float delayCalc = 0;
+int x = matrix.width();
+int currentMessageCount = 0;
+String currentMessage;
+int currentMessageLength;
 // Colours for the matrix, can be converted into an array
 const uint16_t colour = matrix.Color(128, 0, 128);
+
+
+void DisplayInit() {
+    matrix.begin();
+    matrix.setTextWrap(false);
+    matrix.setBrightness(10);
+    matrix.setTextColor(colour);
+}
 
 void DisplayMessage(int messageID) {
   currentMessage = informationDisplay[messageID - 1]; // Subtract 1, due to vector indexing
@@ -43,6 +51,4 @@ void DisplayMessage(int messageID) {
     matrix.show();
     delay(delayCalc-4);
   }
-
-  return;
 }

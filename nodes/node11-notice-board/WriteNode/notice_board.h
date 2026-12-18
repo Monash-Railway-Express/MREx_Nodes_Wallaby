@@ -47,4 +47,9 @@ Note: 2 and 3 are skipped as these are the traction challenge markers passed ove
 #define matrixHeight 8
 #define matrixWidth 32
 
+// Function prototypes
+void DisplayInit();  
 void DisplayMessage(int messageID);
+
+
+#endif // NOTICE_BOARD_H
