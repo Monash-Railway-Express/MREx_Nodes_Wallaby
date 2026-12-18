@@ -53,4 +53,4 @@ Adafruit_NeoMatrix matrix = Adafruit_NeoMatrix(matrixWidth, matrixHeight, matrix
 // Colours for the matrix, can be converted into an array
 const uint16_t colour = matrix.Color(128, 0, 128);
 
-
+void DisplayMessage(int messageID);
