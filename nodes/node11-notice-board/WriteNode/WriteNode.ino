@@ -35,6 +35,7 @@ void setup() {
 
   Serial.println("Hello from Notice Board Display (Node 10)");
 
+  // Initialise CAN MREx
   InitCANMREx(TX_GPIO_NUM, RX_GPIO_NUM, NODE_ID);
 
   pinMode(NOTICE_BOARD_PIN_R, INPUT)
