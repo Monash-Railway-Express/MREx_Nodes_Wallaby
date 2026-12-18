@@ -52,24 +52,35 @@ void setup() {
     0
   )
 
+  pinMode(STATUS_LED, OUTPUT);
+  pinMode(PREOP_LED, OUTPUT);
+  digitalWrite(STATUS_LED, HIGH);
 
 }
+
+#define nodeOperatingMode == 0x02
 
 void loop() {
   //User Code begin loop() ----------------------------------------------------
   // --- Stopped mode (This is default starting point) ---
   if (nodeOperatingMode == 0x02){ 
     handleCAN(nodeID);
+    digitalWrite(STATUS_LED, LOW);
+    digitalWrite(PREOP_LED, LOW);
   }
 
   // --- Pre operational state (This is where you can do checks and make sure that everything is okay) ---
   if (nodeOperatingMode == 0x80){ 
     handleCAN(nodeID);
+    digitalWrite(STATUS_LED, LOW);
+    digitalWrite(PREOP_LED, HIGH);
   }
 
   // --- Operational state (Normal operating mode) ---
   if (nodeOperatingMode == 0x01){ 
     handleCAN(nodeID);
+    digitalWrite(STATUS_LED, HIGH);
+    digitalWrite(PREOP_LED, LOW);
 
     ExecuteSDOWrite(NODE_ID, AUDIO_ID,  OD_LOCATION_COUNTER_INDEX, OD_LOCATION_COUNTER_SUBINDEX, sizeof(od_location_counter), &od_location_counter);
   }
