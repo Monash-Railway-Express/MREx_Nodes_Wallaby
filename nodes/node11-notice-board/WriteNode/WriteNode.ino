@@ -59,11 +59,11 @@ void loop() {
   if(--x < -currentMessageLength) {
     x = matrix.width();    
     Serial.print("Message: ");
-    Serial.print(currentMessageCount + 1);
-    Serial.print(" Delay: ");
-    Serial.print(delayCalc);
-    Serial.print(" Time Elapse: ");
-    Serial.println((delayCalc*currentMessageLength)/1000);
+    // Serial.print(currentMessageCount + 1);
+    // Serial.print(" Delay: ");
+    // Serial.print(delayCalc);
+    // Serial.print(" Time Elapse: ");
+    // Serial.println((delayCalc*currentMessageLength)/1000);
 
     currentMessageCount = (currentMessageCount + 1) % informationDisplay.size();
   }
