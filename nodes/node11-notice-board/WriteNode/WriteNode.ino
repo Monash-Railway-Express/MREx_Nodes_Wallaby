@@ -33,7 +33,7 @@ void setup() {
 
 void loop() {
   // put your main code here, to run repeatedly:
-  HandleDisplay();
+  HandleLocation();
 }
 
 void HandleDisplay() {
@@ -70,12 +70,11 @@ void HandleDisplay() {
 void HandleLocation(){
   static uint8_t prevCounter = 0; //state variable used for tracking changes to the autostop counter
 
-
-  //play sound every time location counter updates
+  //display require text every time location counter updates
   if(prevCounter != od_location_counter){
     prevCounter = od_location_counter;
-    myDFPlayer.play(locationAnnounceSoundMap[od_location_counter]);  //retrieves the appropriate track number from the map. 
-    Serial.print("Played location");
+    HandleDisplay();
+    Serial.print("Displayed location");
     Serial.println(od_location_counter);
   }
 }
