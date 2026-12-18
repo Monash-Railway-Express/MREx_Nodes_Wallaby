@@ -39,22 +39,29 @@ void HandleDisplay() {
   switch (od_location_counter) {
     case LOC_ANN1_START:
       DisplayMessage(1);
+      break;
     case LOC_ANN2_AUTOSTOP:
       DisplayMessage(2);
+      break;
     case LOC_ANN3_COMFORT:
       DisplayMessage(3);
+      break;
     case LOC_ANN4_COMFORT_END:
       DisplayMessage(4);
+      break;
     case LOC_ANN5_HAVEN:
       DisplayMessage(5);
+      break;
     case LOC_ANN6_TCN:
       DisplayMessage(6);
+      break;
     case LOC_ANN7_TCN_END:
       DisplayMessage(7);
+      break;
     case LOC_ANN8_END:
       DisplayMessage(8);
+      break;
     default:
       break;
   }
-
 }

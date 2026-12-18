@@ -42,7 +42,7 @@ void DisplayMessage(int messageID) {
   currentMessageLength = currentMessage.length() * 6;
   delayCalc = (5.0/(currentMessageLength+32)) * 1000;
 
-  for (int x = matrix.width(); x--; -currentMessageLength < x) {
+  for (int x = matrix.width(); x >= -currentMessageLength; x--) {
     matrix.fillScreen(0);
     matrix.setCursor(x, 0);
 
