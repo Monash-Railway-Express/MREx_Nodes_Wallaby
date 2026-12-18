@@ -22,6 +22,7 @@
 #include <notice_board_ip.h>
 
 uint8_t od_location_counter;
+uint8_t NODE_ID = WRITE_NOTICE_BOARD_ID;
 
 void HandleDisplay();
 void HandleLocation():
@@ -29,6 +30,27 @@ void HandleLocation():
 void setup() {
   // put your setup code here, to run once:
   Serial.begin(115200);
+
+  delay(1000);
+
+  Serial.println("Hello from Notice Board Display (Node 10)");
+
+  InitCANMREx(TX_GPIO_NUM, RX_GPIO_NUM, NODE_ID);
+
+  pinMode(NOTICE_BOARD_PIN_R, INPUT)
+  pinMode(NOTICE_BOARD_PIN_W, OUTPUT)
+
+  registerODEntry(OD_LOCATION_COUNTER_INDEX, OD_LOCATION_COUNTER_SUBINDEX, 0, sizeof(od_location_counter), &od_location_counter);
+
+  xTaskCreatePinnedToCore(
+    CAN_Task,
+    "CAN Task",
+    6144,
+    &NODE_ID,
+    3,
+    NULL,
+    0
+  )
 
   // Sets up all values for the LED matrix
   DisplayInit();

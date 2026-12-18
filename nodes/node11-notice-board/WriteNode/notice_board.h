@@ -51,5 +51,6 @@ Note: 2 and 3 are skipped as these are the traction challenge markers passed ove
 void DisplayInit();  
 void DisplayMessage(int messageID);
 
+#define NOTICE_BOARD_ID 12
 
 #endif // NOTICE_BOARD_H
