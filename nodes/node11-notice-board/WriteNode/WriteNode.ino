@@ -17,6 +17,9 @@
  */
 
 #include "notice_board.h"
+#include <CAN_MREx.h>
+#include "../../../shared/MREx.h"
+#include <notice_board_ip.h>
 
 uint8_t od_location_counter;
 
