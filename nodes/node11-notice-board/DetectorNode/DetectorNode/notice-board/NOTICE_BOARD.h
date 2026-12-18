@@ -9,4 +9,7 @@
 #define NOTICE_BOARD_PIN_R GPIO_NUM_10
 #define NOTICE_BOARD_PIN_W GPIO_NUM_11
 
+#define STATUS_LED 5 
+#define PREOP_LED 4
+
 #endif

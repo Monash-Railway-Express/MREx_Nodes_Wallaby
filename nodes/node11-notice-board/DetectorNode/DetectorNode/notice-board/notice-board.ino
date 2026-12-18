@@ -1,3 +1,22 @@
+/**
+ * @file notice-board.ino
+ * @brief Display Controller File
+ *
+ * @details
+ * Display controller to communicate between the ESP32 and the LED matrix
+ *
+ * @author Aung Hpone Thant
+ * @author Nhan Nguyen
+ * @author Jonathan Clark
+ * @author Bailea Hutchinson
+ *
+ * @date 18/12/2026
+ *
+ * @version 1.0.0
+ *
+ * @organisation MREX
+ */
+
 #include <CAN_MREx.h>
 #include <NOTICE_BOARD.h>
 #include "../../../shared/MREx.h"
@@ -21,8 +40,7 @@ void setup() {
   pinMode(NOTICE_BOARD_PIN_R, INPUT)
   pinMode(NOTICE_BOARD_PIN_W, OUTPUT)
 
-//already created:
-  registerODEntry(OD_LOCATION_COUNTER_INDEX, OD_LOCATION_COUNTER_SUBINDEX, 0, sizeof(od_location_counter), &od_location_counter); //location 
+  registerODEntry(OD_LOCATION_COUNTER_INDEX, OD_LOCATION_COUNTER_SUBINDEX, 0, sizeof(od_location_counter), &od_location_counter);
 
   xTaskCreatePinnedToCore(
     CAN_Task,
