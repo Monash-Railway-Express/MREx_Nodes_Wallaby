@@ -13,7 +13,7 @@ void setup() {
 
   delay(1000);
 
-  Serial.println("Hello from Notice Board (Node 10)");
+  Serial.println("Hello from Notice Board (Node 11)");
 
   InitCANMREx(TX_GPIO_NUM, RX_GPIO_NUM, NODE_ID);
 
