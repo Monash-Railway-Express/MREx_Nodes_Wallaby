@@ -51,7 +51,7 @@ Note: 2 and 3 are skipped as these are the traction challenge markers passed ove
 void DisplayInit();  
 void DisplayMessage(int messageID);
 
-#define NOTICE_BOARD_ID 12
+#define WRITE_NOTICE_BOARD_ID 12
 
 #define TX_GPIO_NUM GPIO_NUM_8
 #define RX_GPIO_NUM GPIO_NUM_9
