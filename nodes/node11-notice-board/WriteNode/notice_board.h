@@ -17,6 +17,9 @@
  * @see WriteNode.ino
  */
 
+#ifndef NOTICE_BOARD_H
+#define NOTICE_BOARD_H
+
 // Libaries for LED matrix operation
 #include <Adafruit_GFX.h>
 #include <Adafruit_NeoMatrix.h>
@@ -43,14 +46,5 @@ Note: 2 and 3 are skipped as these are the traction challenge markers passed ove
 
 #define matrixHeight 8
 #define matrixWidth 32
-
-// Defines matrix object
-Adafruit_NeoMatrix matrix = Adafruit_NeoMatrix(matrixWidth, matrixHeight, matrixDataWritePin,
-  NEO_MATRIX_TOP     + NEO_MATRIX_LEFT +
-  NEO_MATRIX_COLUMNS + NEO_MATRIX_ZIGZAG,
-  NEO_GRB            + NEO_KHZ800);
-
-// Colours for the matrix, can be converted into an array
-const uint16_t colour = matrix.Color(128, 0, 128);
 
 void DisplayMessage(int messageID);
