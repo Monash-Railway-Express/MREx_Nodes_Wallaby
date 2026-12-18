@@ -2,6 +2,7 @@
 #define NOTICE_BOARD_H
 
 #define NOTICE_BOARD_ID 11
+#define WRITE_NOTICE_BOARD_ID 12
 
 #define TX_GPIO_NUM GPIO_NUM_8
 #define RX_GPIO_NUM GPIO_NUM_9

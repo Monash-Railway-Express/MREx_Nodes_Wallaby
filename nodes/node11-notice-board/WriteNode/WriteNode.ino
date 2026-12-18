@@ -53,13 +53,40 @@ void setup() {
     0
   )
 
+  pinMode(STATUS_LED, OUTPUT);
+  pinMode(LOCTAION_LED, OUTPUT);
+
   // Sets up all values for the LED matrix
   DisplayInit();
 }
 
 void loop() {
   // put your main code here, to run repeatedly:
-  HandleLocation();
+    //User Code begin loop() ----------------------------------------------------
+  // --- Stopped mode (This is default starting point) ---
+  if (nodeOperatingMode == 0x02){ 
+    handleCAN(nodeID);
+    digitalWrite(STATUS_LED, LOW);
+    
+  }
+
+  // --- Pre operational state (This is where you can do checks and make sure that everything is okay) ---
+  if (nodeOperatingMode == 0x80){ 
+    handleCAN(nodeID);
+    digitalWrite(STATUS_LED, LOW);
+    
+  }
+
+  // --- Operational state (Normal operating mode) ---
+  if (nodeOperatingMode == 0x01){ 
+    handleCAN(nodeID); 
+    digitalWrite(STATUS_LED, HIGH);
+    //HandleLocation();
+    if (od_location_counter == 1){
+      digitalWrite(LOCATION_LED, HIGH);
+    }
+  }
+
 }
 
 void HandleDisplay() {

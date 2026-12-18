@@ -40,6 +40,8 @@ void setup() {
   pinMode(NOTICE_BOARD_PIN_R, INPUT)
   pinMode(NOTICE_BOARD_PIN_W, OUTPUT)
 
+  od_location_counter = 0 //hard code the location for testing
+
   registerODEntry(OD_LOCATION_COUNTER_INDEX, OD_LOCATION_COUNTER_SUBINDEX, 0, sizeof(od_location_counter), &od_location_counter);
 
   xTaskCreatePinnedToCore(
@@ -58,9 +60,12 @@ void setup() {
 
 }
 
-#define nodeOperatingMode == 0x02
+nodeOperatingMode == 0x02
 
 void loop() {
+
+  nodeOperatingMode == 0x02
+
   //User Code begin loop() ----------------------------------------------------
   // --- Stopped mode (This is default starting point) ---
   if (nodeOperatingMode == 0x02){ 
@@ -82,7 +87,7 @@ void loop() {
     digitalWrite(STATUS_LED, HIGH);
     digitalWrite(PREOP_LED, LOW);
 
-    ExecuteSDOWrite(NODE_ID, AUDIO_ID,  OD_LOCATION_COUNTER_INDEX, OD_LOCATION_COUNTER_SUBINDEX, sizeof(od_location_counter), &od_location_counter);
+    ExecuteSDOWrite(NODE_ID, WRITE_NOTICE_BOARD_ID,  OD_LOCATION_COUNTER_INDEX, OD_LOCATION_COUNTER_SUBINDEX, sizeof(od_location_counter), &od_location_counter);
   }
 
   //User code end loop() --------------------------------------------------------
