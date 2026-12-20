@@ -8,8 +8,9 @@
  * @author Aung Hpone Thant
  * @author Nhan Nguyen
  * @author Jonathan Clark
+ * @author Bailea Hutchinson
  *
- * @date 18/12/2026
+ * @date 20/12/2026
  *
  * @version 1.0.0
  *
@@ -33,7 +34,7 @@ void setup() {
 
   delay(1000);
 
-  Serial.println("Hello from Notice Board Display (Node 10)");
+  Serial.println("Hello from Notice Board Display (Node 12)");
 
   // Initialise CAN MREx
   InitCANMREx(TX_GPIO_NUM, RX_GPIO_NUM, NODE_ID);
