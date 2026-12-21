@@ -60,7 +60,7 @@ void setup() {
 
 void loop() {
 
-  uint8_t operating_mode = 0x02;
+  uint8_t operating_mode = 0x01;
 
   //User Code begin loop() ----------------------------------------------------
   // --- Stopped mode (This is default starting point) ---
@@ -77,6 +77,7 @@ void loop() {
 
   // --- Operational state (Normal operating mode) ---
   if (operating_mode == 0x01){ 
+    Serial.println("Operating Mode");
     digitalWrite(STATUS_LED, HIGH);
     digitalWrite(PREOP_LED, LOW);
 
