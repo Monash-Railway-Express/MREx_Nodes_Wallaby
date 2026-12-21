@@ -19,14 +19,13 @@
 
 #include "notice_board.h"
 #include <CAN_MREx.h>
-#include "../../../../../shared/MREx.h"
+#include "../../../shared/MREx.h"
 //#include <notice_board_ip.h>
 
-uint8_t od_location_counter;
 uint8_t NODE_ID = WRITE_NOTICE_BOARD_ID;
 
 void HandleDisplay();
-void HandleLocation():
+void HandleLocation();
 
 void setup() {
   // put your setup code here, to run once:
@@ -39,48 +38,48 @@ void setup() {
   // Initialise CAN MREx
   InitCANMREx(TX_GPIO_NUM, RX_GPIO_NUM, NODE_ID);
 
-  pinMode(NOTICE_BOARD_PIN_R, INPUT)
-  pinMode(NOTICE_BOARD_PIN_W, OUTPUT)
+  pinMode(NOTICE_BOARD_PIN_R, INPUT);
+  pinMode(NOTICE_BOARD_PIN_W, OUTPUT);
 
-  registerODEntry(OD_LOCATION_COUNTER_INDEX, OD_LOCATION_COUNTER_SUBINDEX, 0, sizeof(od_location_counter), &od_location_counter);
+  RegisterODEntry(OD_LOCATION_COUNTER_INDEX, OD_LOCATION_COUNTER_SUBINDEX, 0, sizeof(od_location_counter), &od_location_counter);
 
   xTaskCreatePinnedToCore(
-    CAN_Task,
+    CanTask,
     "CAN Task",
     6144,
     &NODE_ID,
     3,
     NULL,
     0
-  )
+  );
 
   pinMode(STATUS_LED, OUTPUT);
-  pinMode(LOCTAION_LED, OUTPUT);
+  pinMode(LOCATION_LED, OUTPUT);
 
   // Sets up all values for the LED matrix
   DisplayInit();
 }
 
 void loop() {
+
+  uint8_t operating_mode = 0x02; 
+
   // put your main code here, to run repeatedly:
     //User Code begin loop() ----------------------------------------------------
   // --- Stopped mode (This is default starting point) ---
-  if (nodeOperatingMode == 0x02){ 
-    handleCAN(nodeID);
+  if (operating_mode == 0x02){ 
     digitalWrite(STATUS_LED, LOW);
     
   }
 
   // --- Pre operational state (This is where you can do checks and make sure that everything is okay) ---
-  if (nodeOperatingMode == 0x80){ 
-    handleCAN(nodeID);
+  if (operating_mode == 0x80){ 
     digitalWrite(STATUS_LED, LOW);
     
   }
 
   // --- Operational state (Normal operating mode) ---
-  if (nodeOperatingMode == 0x01){ 
-    handleCAN(nodeID); 
+  if (operating_mode == 0x01){ 
     digitalWrite(STATUS_LED, HIGH);
     //HandleLocation();
     if (od_location_counter == 1){
