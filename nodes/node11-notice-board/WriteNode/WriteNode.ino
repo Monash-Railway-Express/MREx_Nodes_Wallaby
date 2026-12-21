@@ -19,8 +19,8 @@
 
 #include "notice_board.h"
 #include <CAN_MREx.h>
-#include "../../../shared/MREx.h"
-#include <notice_board_ip.h>
+#include "../../../../../shared/MREx.h"
+//#include <notice_board_ip.h>
 
 uint8_t od_location_counter;
 uint8_t NODE_ID = WRITE_NOTICE_BOARD_ID;

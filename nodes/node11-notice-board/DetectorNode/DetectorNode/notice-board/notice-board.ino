@@ -19,8 +19,8 @@
 
 #include <CAN_MREx.h>
 #include <NOTICE_BOARD.h>
-#include "../../../shared/MREx.h"
-#include <notice_board_ip.h>
+#include "../../../../../shared/MREx.h"
+//#include <notice_board_ip.h>
 
 uint8_t NODE_ID = NOTICE_BOARD_ID;
 
@@ -38,10 +38,10 @@ void setup() {
   pinMode(NOTICE_BOARD_PIN_R, INPUT);
   pinMode(NOTICE_BOARD_PIN_W, OUTPUT);
 
-  registerODEntry(OD_LOCATION_COUNTER_INDEX, OD_LOCATION_COUNTER_SUBINDEX, 0, sizeof(od_location_counter), &od_location_counter);
+  RegisterODEntry(OD_LOCATION_COUNTER_INDEX, OD_LOCATION_COUNTER_SUBINDEX, 0, sizeof(od_location_counter), &od_location_counter);
 
   xTaskCreatePinnedToCore(
-    CAN_Task,
+    CanTask,
     "CAN Task",
     6144,
     &NODE_ID,
@@ -60,23 +60,23 @@ void setup() {
 
 void loop() {
 
-  #define nodeOperatingMode == 0x02;
+  uint8_t operating_mode = 0x02;
 
   //User Code begin loop() ----------------------------------------------------
   // --- Stopped mode (This is default starting point) ---
-  if (nodeOperatingMode == 0x02){ 
+  if (operating_mode == 0x02){ 
     digitalWrite(STATUS_LED, LOW);
     digitalWrite(PREOP_LED, LOW);
   }
 
   // --- Pre operational state (This is where you can do checks and make sure that everything is okay) ---
-  if (nodeOperatingMode == 0x80){ 
+  if (operating_mode == 0x80){ 
     digitalWrite(STATUS_LED, LOW);
     digitalWrite(PREOP_LED, HIGH);
   }
 
   // --- Operational state (Normal operating mode) ---
-  if (nodeOperatingMode == 0x01){ 
+  if (operating_mode == 0x01){ 
     digitalWrite(STATUS_LED, HIGH);
     digitalWrite(PREOP_LED, LOW);
 
