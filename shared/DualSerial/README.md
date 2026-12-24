@@ -1,5 +1,7 @@
 # DualSerial - serial plus remote serial over WiFi
 
+Uses Serial2. Do not use Serial2 in code that includes this library.
+
 ## Usage
 
 ```c
@@ -20,4 +22,6 @@ DualSerial.println("/serial");
 
 Connect to the MREx CAN Logger WiFi from your device.
 
-You can use the [Live Viewer](https://monash-railway-express.github.io/Live_Viewer/), and connect to `http://10.0.0.<NODE_ID>/serial`.
+You can use the [Live Viewer](https://monash-railway-express.github.io/Live_CAN_Viewer/), and connect to `http://10.0.0.<NODE_ID>/serial`.
+
+`curl -X POST -H "Content-Type:text/plain" -d "<message>" http://10.0.0.<NODE_ID>/serial`

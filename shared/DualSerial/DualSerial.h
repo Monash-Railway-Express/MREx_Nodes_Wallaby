@@ -7,9 +7,9 @@
  *
  * @author Nhan Nguyen
  *
- * @date 30/04/2026
+ * @date 25/12/2026
  *
- * @version 1.0.0
+ * @version 1.1.0
  *
  * @organisation MREX
  *
@@ -33,11 +33,12 @@ const IPAddress DEFAULT_SUBNET(255, 255, 255, 0);
 AsyncWebServer server(80);
 AsyncEventSource serial("/serial");
 
-class DualSerialClass : public Print {
+class DualSerialClass : public HardwareSerial {
   public:
+    using HardwareSerial::HardwareSerial;
     void begin(unsigned long baud, wifi_mode_t mode, char *ssid, char *passphrase, IPAddress local_ip, IPAddress gateway, IPAddress subnet);
-    size_t write(uint8_t) override;
-    size_t write(const uint8_t *buffer, size_t size) override;
+    size_t write(uint8_t c);
+    size_t write(const uint8_t *buffer, size_t size);
     wifi_mode_t WIFI_MODE;
     char *SSID;
     char *PASSPHRASE;
